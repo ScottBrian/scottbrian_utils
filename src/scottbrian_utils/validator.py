@@ -4,75 +4,69 @@
 Validator
 =========
 
-The Validator class is an abstract class used to create custom
-validation classes to use when instantiation a class. Also included are
-some basic validation routines that can be used:
-1) Number: used to validate a number as being int or float and
-   optionally having a minimum and/or maximum value.
+Subclass Validator to define a custom descriptor, or use the built-in
+descriptors to check values on assignment.
 
+>>> from scottbrian_utils.validator import NumValue, ChooseOne
+>>> from scottbrian_utils.validator import TrueFalse
+>>> class MyClass:
+...     rating = NumValue(type_spec=int, gte=1, lte=5)
+...     category = ChooseOne(choices=("Good", "Bad", "Ugly"))
+...     visible = TrueFalse()
+>>> item = MyClass()
+>>> item.rating = 1
+>>> item.category = "Good"
+>>> item.visible = True
+>>> item.rating, item.category, item.visible
+(1, 'Good', True)
 
-:Example1: varify an input value is an int or float with a value greater
-           or equal to 1
+NumValue checks both the type and the bounds.
 
-.. code-block:: python
+>>> item.rating = 0
+Traceback (most recent call last):
+...
+ValueError: Expected value=0 to be >= 1.
+>>> item.rating = 6
+Traceback (most recent call last):
+...
+ValueError: Expected value=6 to be <= 5.
+>>> item.rating = "1"
+Traceback (most recent call last):
+...
+TypeError: Expected value='1' to be of type <class 'int'>, got str.
+>>> item.rating = 1.2
+Traceback (most recent call last):
+...
+TypeError: Expected value=1.2 to be of type <class 'int'>, got float.
 
-    from scottbrian_utils.validator import NumValue
+ChooseOne accepts only the specified choices. TrueFalse requires a bool.
 
-    class MyClass():
-        val1 = NumValue(num_type=int, gte=1, lte=5)
-
-        def __init__(self, val1: int):
-            self.val1 = val1
-
-    my_class_a = MyClass(val1=1)  # OK
-    my_class_b = MyClass(val1=0)  # ValueError
-    my_class_c = MyClass(val1=6)  # ValueError
-    my_class_d = MyClass(val1='1')  # TypeError
-    my_class_e = MyClass(val1=1.2)  # TypeError
-
-
-:Example1: varify an input value is an int or float with a value greater
-           or equal to 1
-
-.. code-block:: python
-    from scottbrian_utils.validator import ChooseOne
-
-    class MyClass:
-        val1 = ChooseOne(type=str, choices=("Good", "Bad", "Ugly"))
-
-        def __init__(self, val1: str):
-            self.val1 = val1
-
-    my_class_a = MyClass(val1="Good")  # OK
-
-    my_class_b = MyClass(val1="Best")  # ValueError
-
-    my_class_c = MyClass(val1=1)  # TypeError
-
-
-.. code-block:: python
-    from scottbrian_utils.validator import True_False
-
-    class MyClass:
-        val1 = True_False()
-
-        def __init__(self, val1: bool):
-            self.val1 = val1
-
-    my_class_a1 = MyClass(val1=True)  # OK
-    my_class_a2 = MyClass(val1=False)  # OK
-
-    my_class_b = MyClass(val1="True")  # TypeError
-    my_class_b = MyClass(val1=1)  # TypeError
-
+>>> item.category = "Best"
+Traceback (most recent call last):
+...
+ValueError: Expected value='Best' to be one of ...
+>>> item.category = 1
+Traceback (most recent call last):
+...
+ValueError: Expected value=1 to be one of ...
+>>> item.visible = False
+>>> item.visible = "True"
+Traceback (most recent call last):
+...
+TypeError: Expected value='True' to be of type bool, got str.
+>>> item.visible = 1
+Traceback (most recent call last):
+...
+TypeError: Expected value=1 to be of type bool, got int.
+>>> item.rating, item.category, item.visible
+(1, 'Good', False)
 
 """
 
 import types
 from abc import ABC, abstractmethod
+from collections.abc import Collection
 from typing import Any, Generic, overload, Type, TypeVar
-
-from numpy.f2py.crackfortran import optionalpattern
 
 # T represents the type of value the descriptor manages (e.g., int, str)
 T = TypeVar("T")
@@ -416,75 +410,6 @@ class NumValue(Validator[NumT]):
             return all(t in self.ALLOWED_TYPES and t is not bool for t in spec.__args__)
         return spec in self.ALLOWED_TYPES and spec is not bool
 
-### @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-# hybrid type_spec as optional
-@overload
-    def __init__(
-        self: "NumValue[int]",
-        *,
-        type_spec: Optional[Type[int]] = None,
-        gt: Optional[int] = None,
-        gte: Optional[int] = None,
-        lt: Optional[int] = None,
-        lte: Optional[int] = None,
-    ) -> None: ...
-
-    @overload
-    def __init__(
-        self: "NumValue[float]",
-        *,
-        type_spec: Optional[Type[float]] = None,
-        gt: Optional[float] = None,
-        gte: Optional[float] = None,
-        lt: Optional[float] = None,
-        lte: Optional[float] = None,
-    ) -> None: ...
-
-    def __init__(
-        self,
-        *,
-        type_spec: Optional[Type[Any]] = None,
-        gt: Optional[int | float] = None,
-        gte: Optional[int | float] = None,
-        lt: Optional[int | float] = None,
-        lte: Optional[int | float] = None,
-    ) -> None:
-        super().__init__()
-
-        # 1. Mutually exclusive boundary checks
-        if gt is not None and gte is not None:
-            raise ValueError("Cannot set both 'gt' and 'gte' limits.")
-        if lt is not None and lte is not None:
-            raise ValueError("Cannot set both 'lt' and 'lte' limits.")
-
-        bounds = [v for v in (gt, gte, lt, lte) if v is not None]
-
-        # 2. Hybrid Type Inference Resolution
-        if type_spec is not None:
-            if type_spec not in (int, float):
-                raise TypeError("type_spec must be exactly 'int' or 'float'.")
-            self._is_float_target = (type_spec is float)
-        else:
-            # No type_spec provided, try to infer from bounds
-            if not bounds:
-                raise ValueError(
-                    "NumValue requires either a 'type_spec' or at least one boundary limit."
-                )
-            self._is_float_target = any(isinstance(b, float) for b in bounds)
-
-        # 3. Validation of boundary types against the determined target type
-        for b in bounds:
-            if type(b) is bool:
-                raise TypeError("Booleans are not allowed as boundary limits.")
-            if self._is_float_target and type(b) is int:
-                raise TypeError("All boundary arguments must be floats if target is float.")
-            if not self._is_float_target and type(b) is float:
-                raise TypeError("Cannot use float boundaries for an integer validator.")
-
-        # ... (Rest of cross-boundary comparison and assignment remains identical) ...
-## @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-
-from collections.abc import Collection
 
 ChoiceT = TypeVar("ChoiceT")
 

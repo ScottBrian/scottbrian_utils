@@ -91,22 +91,24 @@ With **Pauser**, you can pause execution for a specified number of seconds like 
    pauser.pause(1.5)  # pause for 1.5 seconds
 
 
-With **NumValue** from the validator module, you can add a validation descriptor to
-your class:
+With **NumValue**, you can require an integer from 1 through 5.
 
-.. code-block:: python
-
-   from scottbrian_utils.validator import NumValue
-
-    class MyClass():
-        val1 = NumValue(num_type=int, gte=1, lte=5)
-
-        def __init__(self, val1: int):
-            self.val1 = val1
-
-    my_class_a = MyClass(val1=1)  # OK
-    my_class_b = MyClass(val1=0)  # ValueError
-    my_class_c = MyClass(val1=1.2)  # TypeError
+>>> from scottbrian_utils.validator import NumValue
+>>> class MyClass:
+...     val1 = NumValue(type_spec=int, gte=1, lte=5)
+...
+...     def __init__(self, val1: int):
+...         self.val1 = val1
+>>> MyClass(val1=1).val1
+1
+>>> MyClass(val1=0)
+Traceback (most recent call last):
+...
+ValueError: Expected value=0 to be >= 1.
+>>> MyClass(val1=1.2)
+Traceback (most recent call last):
+...
+TypeError: Expected value=1.2 to be of type <class 'int'>, got float.
 
 
 .. image:: https://img.shields.io/badge/security-bandit-yellow.svg
