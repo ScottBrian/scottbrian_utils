@@ -118,6 +118,7 @@ from sybil.evaluators.doctest import DocTestEvaluator, DocTest
 from sybil.example import Example
 from sybil.parsers.abstract import DocTestStringParser
 
+
 ########################################################################
 # Third Party
 ########################################################################
@@ -134,7 +135,7 @@ class DocCheckerOutputChecker(BaseOutputChecker):
         # doctest.py (Sybil imports it as OutputChecker) and
         # OutputChecker has no __init__ method
         self.mod_name: str = ""
-        self.msgs: list[str] = []
+        self.msgs: list[list[str]] = []
 
     def check_output(self, want: str, got: str, optionflags: int) -> bool:
         """Check the output of the example against expected value.

@@ -262,7 +262,6 @@ logger = logging.getLogger("log_ver1")
 ########################################################################
 # pandas options
 ########################################################################
-pd.set_option("mode.chained_assignment", "raise")
 pd.set_option("display.max_columns", 30)
 pd.set_option("max_colwidth", 120)
 pd.set_option("display.width", 300)
@@ -717,13 +716,13 @@ class LogVer:
         )
 
         msg_grp = msg_df.groupby(msg_df.columns.tolist(), as_index=False).size()
-        msg_grp.rename(columns={"size": "records"}, inplace=True)
+        msg_grp = msg_grp.rename(columns={"size": "records"})
 
         work_msg_grp = msg_grp.copy()
 
         work_msg_grp["potential_matches"] = [set() for _ in range(len(work_msg_grp))]
         work_msg_grp["num_potential_matches"] = 0
-        work_msg_grp.rename(columns={"records": "num_avail"}, inplace=True)
+        work_msg_grp = work_msg_grp.rename(columns={"records": "num_avail"})
 
         msg_grp["matched"] = 0
 
@@ -735,7 +734,7 @@ class LogVer:
         pattern_grp = pattern_df.groupby(
             pattern_df.columns.tolist(), as_index=False
         ).size()
-        pattern_grp.rename(columns={"size": "records"}, inplace=True)
+        pattern_grp = pattern_grp.rename(columns={"size": "records"})
 
         work_pattern_grp = pattern_grp.copy()
 
@@ -743,7 +742,7 @@ class LogVer:
             set() for _ in range(len(work_pattern_grp))
         ]
         work_pattern_grp["num_potential_matches"] = 0
-        work_pattern_grp.rename(columns={"records": "num_avail"}, inplace=True)
+        work_pattern_grp = work_pattern_grp.rename(columns={"records": "num_avail"})
 
         pattern_grp["matched"] = 0
 

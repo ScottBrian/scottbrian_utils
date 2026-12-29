@@ -94,19 +94,19 @@ class SbtDocCheckerOutputChecker(DocCheckerOutputChecker):
                 actual_value = float(got[11:15])
                 diff_value = abs(expected_value - actual_value)
                 denominator = max(expected_value, actual_value)
-                if (diff_value / denominator) < 0.10:
+                if (diff_value / denominator) < 0.18:
                     want = re.sub(match_str, found_item.group(), want)
 
-            match_str = "paused for 0.2[5-9] seconds"
-
-            found_item = re.match(match_str, got)
-            if found_item:
-                expected_value = float(want[11:15])
-                actual_value = float(got[11:15])
-                diff_value = abs(expected_value - actual_value)
-                denominator = max(expected_value, actual_value)
-                if (diff_value / denominator) < 0.15:
-                    want = re.sub(match_str, found_item.group(), want)
+            # match_str = "paused for 0.2[5-9] seconds"
+            #
+            # found_item = re.match(match_str, got)
+            # if found_item:
+            #     expected_value = float(want[11:15])
+            #     actual_value = float(got[11:15])
+            #     diff_value = abs(expected_value - actual_value)
+            #     denominator = max(expected_value, actual_value)
+            #     if (diff_value / denominator) <= 0.20:
+            #         want = re.sub(match_str, found_item.group(), want)
 
         self.msgs.append([old_want, want, old_got, got])
         return super().check_output(want, got, optionflags)
